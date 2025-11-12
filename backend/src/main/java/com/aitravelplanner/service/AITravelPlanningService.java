@@ -1,60 +1,52 @@
 package com.aitravelplanner.service;
 
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import dev.langchain4j.model.chat.ChatLanguageModel;
-import dev.langchain4j.model.openai.OpenAiChatModel;
+import dev.langchain4j.model.dashscope.QwenChatModel;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
-import java.time.Duration;
+import java.net.SocketTimeoutException;
 import java.util.HashMap;
 import java.util.Map;
 
 /**
  * AI行程规划服务
- * 使用LangChain4j和OpenAI进行智能行程规划
+ * 使用LangChain4j和阿里云百炼（DashScope）进行智能行程规划
  */
 @Service
 @RequiredArgsConstructor
 @Slf4j
 public class AITravelPlanningService {
 
-    @Value("${openai.api-key}")
+    @Value("${dashscope.api-key}")
     private String apiKey;
 
-    @Value("${openai.base-url:https://api.openai.com/v1}")
-    private String baseUrl;
-
-    @Value("${openai.model:gpt-4o-mini}")
+    @Value("${dashscope.model:qwen-plus}")
     private String model;
 
-    @Value("${openai.temperature:0.7}")
+    @Value("${dashscope.temperature:0.7}")
     private double temperature;
-
-    @Value("${openai.max-tokens:2000}")
-    private int maxTokens;
 
     private ChatLanguageModel chatModel;
 
     private ChatLanguageModel getChatModel() {
         if (chatModel == null) {
             if (apiKey == null || apiKey.isBlank()) {
-                log.warn("OpenAI API key 未配置，AI功能将返回fallback计划");
-                return null;
+                throw new RuntimeException("DashScope API key 未配置，请联系管理员");
             }
             try {
-                chatModel = OpenAiChatModel.builder()
+                log.debug("初始化 DashScope 模型，model={}，apiKey已配置", model);
+                chatModel = QwenChatModel.builder()
                         .apiKey(apiKey)
-                        .baseUrl(baseUrl)
                         .modelName(model)
-                        .temperature(temperature)
-                        .maxTokens(maxTokens)
-                        .timeout(Duration.ofSeconds(60))
+                        .temperature((float) temperature)
                         .build();
             } catch (Exception e) {
-                log.warn("初始化OpenAI模型失败，使用fallback：{}", e.getMessage());
-                chatModel = null;
+                throw new RuntimeException("初始化 DashScope 模型失败: " + e.getMessage(), e);
             }
         }
         return chatModel;
@@ -67,16 +59,12 @@ public class AITravelPlanningService {
                                                    Double budget, Integer travelers, 
                                                    String preferences) {
         ChatLanguageModel modelRef = getChatModel();
-        if (modelRef == null) {
-            return createFallbackPlan("AI未启用或初始化失败", destination, duration, budget, travelers);
-        }
         try {
             String prompt = buildPlanningPrompt(destination, duration, budget, travelers, preferences);
             String response = modelRef.generate(prompt);
-            return parseAIResponse(response, destination, duration, budget, travelers);
+            return parseAIResponse(response);
         } catch (Exception e) {
-            log.warn("AI行程规划失败，返回fallback: {}", e.getMessage());
-            return createFallbackPlan("AI调用失败: " + e.getMessage(), destination, duration, budget, travelers);
+            throw toRuntimeException("AI行程规划失败", e);
         }
     }
 
@@ -164,29 +152,20 @@ public class AITravelPlanningService {
     /**
      * 解析AI响应
      */
-    private Map<String, Object> parseAIResponse(String response, String destination, 
-                                                 Integer duration, Double budget, 
-                                                 Integer travelers) {
-        Map<String, Object> result = new HashMap<>();
-        
-        try {
-            // 尝试提取JSON部分
-            String jsonStr = extractJsonFromResponse(response);
-            
-            // 如果无法解析JSON，则创建结构化数据
-            if (jsonStr == null || jsonStr.isEmpty()) {
-                result = createFallbackPlan(response, destination, duration, budget, travelers);
-            } else {
-                // 这里可以添加JSON解析逻辑
-                // 为了简化，暂时使用fallback
-                result = createFallbackPlan(response, destination, duration, budget, travelers);
-            }
-        } catch (Exception e) {
-            log.warn("解析AI响应失败，使用fallback方案", e);
-            result = createFallbackPlan(response, destination, duration, budget, travelers);
+    private Map<String, Object> parseAIResponse(String response) {
+        if (response == null || response.isBlank()) {
+            throw new RuntimeException("AI 返回结果为空");
         }
-        
-        return result;
+        String jsonStr = extractJsonFromResponse(response);
+        if (jsonStr == null || jsonStr.isBlank()) {
+            throw new RuntimeException("AI 返回内容不是合法的 JSON: " + response);
+        }
+        try {
+            ObjectMapper objectMapper = new ObjectMapper();
+            return objectMapper.readValue(jsonStr, new TypeReference<Map<String, Object>>() {});
+        } catch (Exception e) {
+            throw toRuntimeException("解析 AI 返回内容失败", e);
+        }
     }
 
     /**
@@ -202,52 +181,44 @@ public class AITravelPlanningService {
     }
 
     /**
-     * 创建备用计划（当JSON解析失败时）
-     */
-    private Map<String, Object> createFallbackPlan(String aiResponse, String destination,
-                                                    Integer duration, Double budget,
-                                                    Integer travelers) {
-        Map<String, Object> plan = new HashMap<>();
-        plan.put("title", destination + " " + (duration != null ? duration + "天" : "") + "旅行计划");
-        plan.put("summary", aiResponse);
-        plan.put("destination", destination);
-        plan.put("duration", duration);
-        plan.put("budget", budget);
-        plan.put("travelers", travelers);
-        plan.put("rawResponse", aiResponse);
-        return plan;
-    }
-
-    /**
      * 优化预算分配
      */
     public Map<String, Object> optimizeBudget(Double totalBudget, Integer duration, 
-                                              Integer travelers, String destination) {
+                                               Integer travelers, String destination) {
         String prompt = String.format(
             "请为%d天的%s旅行优化预算分配。总预算：%.2f元，同行人数：%d人。\n" +
             "请提供详细的预算分配建议，包括住宿、餐饮、交通、景点、购物等各项费用的合理分配比例和金额。",
-            duration != null ? duration : 5, destination, totalBudget != null ? totalBudget : 10000, 
+            duration != null ? duration : 5, destination, totalBudget != null ? totalBudget : 10000,
             travelers != null ? travelers : 2
         );
-        
-        ChatLanguageModel modelRef = getChatModel();
-        if (modelRef == null) {
+        try {
+            ChatLanguageModel modelRef = getChatModel();
+            String response = modelRef.generate(prompt);
             Map<String, Object> result = new HashMap<>();
-            result.put("optimization", "AI未启用或初始化失败");
+            result.put("optimization", response);
             result.put("totalBudget", totalBudget);
             result.put("duration", duration);
             result.put("travelers", travelers);
             return result;
+        } catch (Exception e) {
+            throw toRuntimeException("预算优化失败", e);
         }
-        String response = modelRef.generate(prompt);
-        
-        Map<String, Object> result = new HashMap<>();
-        result.put("optimization", response);
-        result.put("totalBudget", totalBudget);
-        result.put("duration", duration);
-        result.put("travelers", travelers);
-        
-        return result;
+    }
+
+    private RuntimeException toRuntimeException(String prefix, Exception e) {
+        Throwable root = getRootCause(e);
+        if (root instanceof SocketTimeoutException) {
+            return new RuntimeException(prefix + "：调用百炼服务超时，请检查网络或稍后重试", e);
+        }
+        return new RuntimeException(prefix + ": " + root.getMessage(), e);
+    }
+
+    private Throwable getRootCause(Throwable throwable) {
+        Throwable cause = throwable;
+        while (cause.getCause() != null && cause.getCause() != cause) {
+            cause = cause.getCause();
+        }
+        return cause;
     }
 }
 

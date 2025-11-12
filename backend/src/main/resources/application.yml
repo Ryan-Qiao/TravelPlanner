@@ -23,13 +23,11 @@ spring:
     time-zone: Asia/Shanghai
     date-format: yyyy-MM-dd HH:mm:ss
 
-# OpenAI Configuration
-openai:
-  api-key: ${OPENAI_API_KEY:}
-  base-url: ${OPENAI_BASE_URL:https://api.openai-proxy.org}
-  model: ${OPENAI_MODEL:gpt-4o-mini}
+# DashScope (Alibaba 百炼) Configuration
+dashscope:
+  api-key: ${DASHSCOPE_API_KEY:}
+  model: ${DASHSCOPE_MODEL:qwen-plus}
   temperature: 0.7
-  max-tokens: 2000
 
 # 科大讯飞语音识别配置
 xunfei:
@@ -39,7 +37,7 @@ xunfei:
 
 # 高德地图配置
 amap:
-  key: ${AMAP_KEY:}
+  key: ${AMAP_KEY:0fac2793ebf53b0f9fb9972ccb1b52d4}
   base-url: https://restapi.amap.com/v3
 
 # JWT Configuration

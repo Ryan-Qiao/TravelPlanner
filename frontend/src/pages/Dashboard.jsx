@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react'
-import { Layout, Card, Button, List, Typography, Space, Modal, Form, Input, InputNumber, DatePicker, message, Empty } from 'antd'
+import { Layout, Card, Button, List, Typography, Space, Modal, Form, Input, InputNumber, DatePicker, message, Empty, Popconfirm } from 'antd'
 import { PlusOutlined, CalendarOutlined, DollarOutlined, UserOutlined, LogoutOutlined } from '@ant-design/icons'
 import { useNavigate } from 'react-router-dom'
 import api from '../utils/api'
@@ -46,6 +46,16 @@ const Dashboard = () => {
       loadPlans()
     } catch (error) {
       message.error(error.response?.data?.message || '创建失败')
+    }
+  }
+
+  const handleDeletePlan = async (id) => {
+    try {
+      await api.delete(`/travel-plans/${id}`)
+      message.success('旅行计划已删除')
+      loadPlans()
+    } catch (error) {
+      message.error(error.response?.data?.error || '删除失败')
     }
   }
 
@@ -100,6 +110,28 @@ const Dashboard = () => {
                     boxShadow: '0 2px 4px rgba(0,0,0,0.1)'
                   }}
                   onClick={() => navigate(`/plan/${plan.id}`)}
+                  actions={[
+                    <Popconfirm
+                      key="delete"
+                      title="删除旅行计划"
+                      description="确定要删除该旅行计划吗？"
+                      okText="删除"
+                      cancelText="取消"
+                      onConfirm={(e) => {
+                        e?.stopPropagation()
+                        handleDeletePlan(plan.id)
+                      }}
+                      onCancel={(e) => e?.stopPropagation()}
+                    >
+                      <Button
+                        type="text"
+                        danger
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        删除
+                      </Button>
+                    </Popconfirm>
+                  ]}
                 >
                   <List.Item.Meta
                     title={plan.title || plan.destination}

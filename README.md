@@ -35,7 +35,7 @@
 - **认证**: JWT
 - **语音识别**: 科大讯飞API
 - **地图服务**: 高德地图API
-- **大语言模型**: OpenAI API (可替换为其他LLM)
+- **大语言模型**: 阿里云百炼 DashScope（可按需替换）
 
 ### 前端
 - **框架**: React 18 + Vite
@@ -81,10 +81,9 @@ DATABASE_URL: jdbc:mysql://localhost:3306/travel_planner?useUnicode=true&charact
 DATABASE_USERNAME: root
 DATABASE_PASSWORD: root
 
-# OpenAI配置
-OPENAI_API_KEY: your-openai-api-key
-OPENAI_BASE_URL: https://api.openai.com/v1
-OPENAI_MODEL: gpt-4o-mini
+# DashScope配置
+DASHSCOPE_API_KEY: your-dashscope-api-key
+DASHSCOPE_MODEL: qwen-plus
 
 # 科大讯飞配置
 XUNFEI_APP_ID: your-app-id
@@ -120,7 +119,7 @@ mvn clean install
 mvn spring-boot:run
 ```
 
-后端服务将在 `http://localhost:8080` 启动。
+后端服务将在 `http://localhost:8081` 启动。
 
 ### 3. 启动前端
 
@@ -129,98 +128,3 @@ cd frontend
 npm install
 npm run dev
 ```
-
-前端应用将在 `http://localhost:3000` 启动。
-
-## API接口
-
-### 认证接口
-- `POST /api/auth/register` - 用户注册
-- `POST /api/auth/login` - 用户登录
-
-### 旅行计划接口
-- `GET /api/travel-plans` - 获取用户所有旅行计划
-- `POST /api/travel-plans` - 创建新的旅行计划
-- `GET /api/travel-plans/{id}` - 获取旅行计划详情
-- `PUT /api/travel-plans/{id}` - 更新旅行计划
-- `DELETE /api/travel-plans/{id}` - 删除旅行计划
-
-### 费用管理接口
-- `GET /api/expenses/{planId}` - 获取费用列表
-- `POST /api/expenses/{planId}` - 添加费用记录
-- `GET /api/expenses/{planId}/statistics` - 获取费用统计
-- `DELETE /api/expenses/{id}` - 删除费用记录
-
-### 地图服务接口
-- `GET /api/map/config` - 获取地图配置
-- `GET /api/map/geocode` - 地理编码
-- `GET /api/map/poi` - POI搜索
-- `GET /api/map/route` - 路径规划
-
-### 语音识别接口
-- `GET /api/speech/config` - 获取语音识别配置
-
-## 使用说明
-
-### 创建旅行计划
-
-1. 登录系统后，点击"新建计划"
-2. 填写目的地、天数、预算、同行人数等信息
-3. 可以输入旅行偏好（例如："喜欢美食和动漫，带孩子"）
-4. 点击"生成AI行程计划"，系统将自动生成详细行程
-
-### 语音输入
-
-1. 在旅行计划详情页面，点击"语音输入"按钮
-2. 开始说话，系统将自动识别并转换为文字
-3. 如果检测到费用信息，会自动填充到费用表单
-
-### 费用管理
-
-1. 在旅行计划详情页面的"费用管理"标签页
-2. 点击"添加费用记录"或使用语音输入
-3. 系统会自动统计费用并按类别分类
-
-### 地图导航
-
-1. 旅行计划详情页面左侧显示地图
-2. 目的地和行程中的地点会自动标记在地图上
-3. 可以查看地点位置和进行路径规划
-
-## 开发说明
-
-### 添加新的LLM支持
-
-在 `AITravelPlanningService` 中，可以替换为其他LangChain4j支持的LLM：
-
-```java
-// 例如使用本地模型
-chatModel = LocalAiChatModel.builder()
-    .baseUrl("http://localhost:8080")
-    .modelName("your-model")
-    .build();
-```
-
-### 自定义语音识别
-
-`XunfeiSpeechService` 实现了科大讯飞的语音识别接口。如需使用其他服务，可以实现相同的接口。
-
-### 数据库迁移
-
-项目使用JPA自动建表。如需手动管理，可以使用Flyway或Liquibase。
-
-## 注意事项
-
-1. **API密钥安全**: 请勿将API密钥提交到版本控制系统
-2. **生产环境**: 部署到生产环境前，请修改JWT密钥和数据库配置
-3. **CORS配置**: 根据实际部署情况调整CORS配置
-4. **语音识别**: 科大讯飞WebSocket协议需要按照官方文档实现完整协议
-
-## 许可证
-
-MIT License
-
-## 贡献
-
-欢迎提交Issue和Pull Request！
-

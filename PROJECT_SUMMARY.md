@@ -17,7 +17,7 @@
    - 删除旅行计划
 
 3. **AI行程规划服务**
-   - 集成LangChain4j和OpenAI API
+   - 集成LangChain4j和阿里云百炼 DashScope API
    - 根据用户需求自动生成详细行程
    - 包含每日活动、住宿推荐、餐厅推荐、交通规划、预算分配等
 
@@ -68,7 +68,7 @@
 - **框架**: Spring Boot 3.2.0
 - **数据库**: MySQL 8.x + JPA/Hibernate
 - **认证**: JWT Token
-- **AI**: LangChain4j + OpenAI
+- **AI**: LangChain4j + 阿里云百炼 DashScope
 - **地图**: 高德地图REST API
 - **语音**: 科大讯飞WebSocket API
 
@@ -154,7 +154,7 @@ AiTravelPlanner/
 
 在 `backend/src/main/resources/application.yml` 中配置：
 - 数据库连接信息
-- OpenAI API Key
+- DashScope API Key 与模型名称
 - 科大讯飞API配置
 - 高德地图API Key
 - JWT密钥
@@ -178,7 +178,7 @@ mvn spring-boot:run
 ./start-backend.sh
 ```
 
-后端将在 `http://localhost:8080` 启动
+后端将在 `http://localhost:8081` 启动
 
 ### 5. 启动前端
 
@@ -187,71 +187,3 @@ cd frontend
 npm install
 npm run dev
 ```
-
-或使用启动脚本：
-```bash
-./start-frontend.sh
-```
-
-前端将在 `http://localhost:3000` 启动
-
-## API端点
-
-### 认证
-- `POST /api/auth/register` - 注册
-- `POST /api/auth/login` - 登录
-
-### 旅行计划
-- `GET /api/travel-plans` - 获取所有计划
-- `POST /api/travel-plans` - 创建计划
-- `GET /api/travel-plans/{id}` - 获取计划详情
-- `PUT /api/travel-plans/{id}` - 更新计划
-- `DELETE /api/travel-plans/{id}` - 删除计划
-
-### 费用管理
-- `GET /api/expenses/{planId}` - 获取费用列表
-- `POST /api/expenses/{planId}` - 添加费用
-- `GET /api/expenses/{planId}/statistics` - 获取统计
-- `DELETE /api/expenses/{id}` - 删除费用
-
-### 地图服务
-- `GET /api/map/config` - 获取地图配置
-- `GET /api/map/geocode` - 地理编码
-- `GET /api/map/poi` - POI搜索
-- `GET /api/map/route` - 路径规划
-
-### 语音识别
-- `GET /api/speech/config` - 获取语音配置
-
-## 注意事项
-
-1. **API密钥**: 需要在配置文件中设置所有必要的API密钥
-2. **数据库**: 首次运行会自动创建表结构
-3. **CORS**: 前端和后端需要在同一域名或配置CORS
-4. **语音识别**: 科大讯飞需要完整的WebSocket协议实现，当前提供了框架
-5. **地图**: 高德地图需要申请API Key并配置白名单
-
-## 后续优化建议
-
-1. **语音识别**: 完善科大讯飞WebSocket协议的完整实现
-2. **AI优化**: 优化提示词，提高行程规划质量
-3. **地图功能**: 添加路线绘制、多点标记等功能
-4. **费用分析**: 添加费用趋势分析、预算预警等功能
-5. **数据同步**: 实现真正的云端同步（当前使用本地数据库）
-6. **移动端**: 开发移动端应用
-7. **分享功能**: 添加行程分享功能
-8. **图片上传**: 支持上传旅行照片
-
-## 技术亮点
-
-1. **LangChain4j集成**: 使用Java生态的AI框架，便于Java开发者使用
-2. **模块化设计**: 前后端分离，便于独立开发和部署
-3. **RESTful API**: 标准的REST API设计
-4. **JWT认证**: 无状态的认证机制
-5. **地图集成**: 完整的地图服务集成
-6. **语音识别**: 支持多种语音识别方案
-
-## 许可证
-
-MIT License
-
