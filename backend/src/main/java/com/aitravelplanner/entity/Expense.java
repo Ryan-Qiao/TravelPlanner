@@ -1,5 +1,6 @@
 package com.aitravelplanner.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -19,6 +20,7 @@ public class Expense {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "travel_plan_id", nullable = false)
+    @JsonIgnore
     private TravelPlan travelPlan;
 
     private String category; // 费用类别：交通、住宿、餐饮、景点、购物等
